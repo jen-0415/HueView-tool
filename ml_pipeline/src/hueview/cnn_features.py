@@ -141,13 +141,14 @@ def prepare_patch(
     return out
 
 
-# Option 2 for the nose bridge: its skin patch is ~370 px (0.7% of the frame),
-# so the CNN sees an almost black image. Crop to the skin and enlarge it.
+# Option 2 for the nose bridge and jawline: their skin patches are tiny (nose
+# ~370 px, 0.7% of the frame) or a thin band (jawline along the face oval), so
+# the CNN sees an almost black image. Crop to the skin and enlarge it.
 # DEVIATION from the manuscript (Stage 3 keeps the full frame): disclose it.
 # Training (train.py) and the app (inference/hueview.py) both call
 # region_cnn_input(), so this one switch keeps them identical. A model trained
 # with the flag on must be served with it on, and vice versa.
-CROP_TO_SKIN_REGIONS = frozenset({"nose_bridge"})
+CROP_TO_SKIN_REGIONS = frozenset({"nose_bridge", "jawline"})
 
 
 def region_cnn_input(region: str, image: np.ndarray, skin_mask: np.ndarray) -> np.ndarray:
