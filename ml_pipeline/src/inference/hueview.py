@@ -31,6 +31,7 @@ from ..hueview.ssr_normalization import apply_ssr
 from ..hueview.hsv_skin_filter import filter_all_regions
 from ..hueview.region_selector import RegionalConfigurationSelector, FULL_FACE
 from ..hueview.cielab_features import build_cielab_vector
+from ..hueview.cnn_features import region_cnn_input
 from ..hueview.regions import REGION_ORDER, REGION_DISPLAY, STATUS_EMPTY
 from ..hueview.undertone import STW_TRAIN_CENTRE_DEG, compute_undertone_descriptor
 from ..hueview.train import cielab_mean
@@ -136,7 +137,7 @@ def _img_input(region: str, ssr: np.ndarray, patches) -> np.ndarray:
     if region == FULL_FACE:
         return ssr
     p = patches[region]
-    return p.image * p.skin_mask[..., None]
+    return region_cnn_input(region, p.image, p.skin_mask)
 
 
 def _predict_one(model, scaler, img_patch: np.ndarray, lab_raw: np.ndarray) -> Dict:

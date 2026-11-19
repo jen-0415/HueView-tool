@@ -141,6 +141,25 @@ def prepare_patch(
     return out
 
 
+# Option 2 for the nose bridge: its skin patch is ~370 px (0.7% of the frame),
+# so the CNN sees an almost black image. Crop to the skin and enlarge it.
+# DEVIATION from the manuscript (Stage 3 keeps the full frame): disclose it.
+# Training (train.py) and the app (inference/hueview.py) both call
+# region_cnn_input(), so this one switch keeps them identical. A model trained
+# with the flag on must be served with it on, and vice versa.
+CROP_TO_SKIN_REGIONS = frozenset({"nose_bridge"})
+
+
+def region_cnn_input(region: str, image: np.ndarray, skin_mask: np.ndarray) -> np.ndarray:
+    """CNN image for one region: non-skin zeroed, and cropped to the skin for
+    regions in CROP_TO_SKIN_REGIONS. Empty set = the manuscript full frame."""
+    if region in CROP_TO_SKIN_REGIONS:
+        out = prepare_patch(image, skin_mask, crop=True)
+        if out is not None:
+            return out
+    return image * skin_mask[..., None]
+
+
 # ---------------------------------------------------------------------------
 # Backbone -- one per region
 # ---------------------------------------------------------------------------

@@ -175,6 +175,7 @@ MASK_FULL_FACE_IMAGE = False
 
 
 # ---------------------------------------- the project's own shared contract
+from .cnn_features import region_cnn_input  # noqa: E402
 from .regions import (  # noqa: E402
     MIN_VALID_PIXELS,
     REGION_ORDER,
@@ -533,7 +534,7 @@ class HueViewSeq(keras.utils.Sequence):
                 # [FIX 1] Stage 4 receives "isolated, illumination-adjusted
                 # skin patches": every non-skin pixel zeroed, using Phase
                 # 7.4's own mask.
-                img = p.image * p.skin_mask[..., None] if APPLY_SKIN_MASK_TO_CNN else p.image
+                img = region_cnn_input(self.region, p.image, p.skin_mask) if APPLY_SKIN_MASK_TO_CNN else p.image
             if self.do_augment:
                 img = augment(img, self.region, self.rng)
             imgs[k] = img                     # 0..255 — EfficientNet wants this
