@@ -19,7 +19,7 @@ Phase 12 should read ONLY the per-image record and never re-run a model.
 Run from HueView-tool/ (train.py uses relative imports, so -m is required):
 
     python -m ml_pipeline.src.hueview.evaluate
-    python -m ml_pipeline.src.hueview.evaluate --run-tag final1
+    python -m ml_pipeline.src.hueview.evaluate --run-tag real
 
 How this matches train.py v3 — the HueView path reuses train.py's OWN code, so
 test inputs are built exactly the way training inputs were:
@@ -81,6 +81,8 @@ from .train import (FNAME_COL, FULL_FACE, IMG_SIZE, LABEL_COL, MODEL_DIR, N_CLAS
                     REGION_ORDER, REGIONS, RESULT_DIR, SPLIT_DIR, HueViewSeq,
                     _fname_rel, cache_lab, impute_from_train)
 
+from pathlib import Path
+
 LABELS = list(range(1, N_CLASSES + 1))          # SCC-1 .. SCC-6
 BATCH = 32
 
@@ -101,7 +103,7 @@ BASELINE_VAL_CSV = SPLIT_DIR / "baseline_rgb_val.csv"
 BASELINE_TEST_CSV = SPLIT_DIR / "baseline_rgb_test.csv"
 
 # Baseline model: original (non-SSR) faces, as used in Phase 6
-BASELINE_H5 = MODEL_DIR / "baseline_effnet.h5"
+BASELINE_H5 = Path(__file__).resolve().parents[3] / "models" / "baseline_effnet_final1.h5"
 BASELINE_INPUTS = ("image", "rgb_features")     # rename if your Phase 6.2 inputs differ
 BASELINE_FACE_DIR = SPLIT_DIR / "images"        # images/MST-X/<file>
 RGB_COLS = ("r_mean", "g_mean", "b_mean")       # in baseline_rgb_*.csv, scaled 0..1
@@ -427,7 +429,7 @@ def main():
     ap.add_argument("--primary", default="final", choices=["final"] + REGIONS,
                     help="column used for the headline HueView result: 'final' "
                          "(the six-way vote, the manuscript's rule) or one configuration")
-    ap.add_argument("--run-tag", default="final1",
+    ap.add_argument("--run-tag", default="real",
                     help="train.py run_tag of the models to evaluate "
                          "(hueview_<region>_<run_tag>.h5); '' for no suffix")
     ap.add_argument("--reuse-baseline", metavar="RECORD_CSV",

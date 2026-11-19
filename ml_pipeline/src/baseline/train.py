@@ -67,7 +67,7 @@ MODELS = Path("models")
 LOGS = Path("logs")
 BACKUPS = Path("backups")
 
-TAG = "final"  # switched to "smoke" for --limit runs
+TAG = "final1"  # switched to "smoke" for --limit runs
 
 STAGE1_EPOCHS = 15
 STAGE2_EPOCHS = 20

@@ -107,3 +107,6 @@ results/phase7_routing_log.csv
 ml_pipeline/data/processed/phase7_4_full_coverage_stats.csv
 ml_pipeline/data/processed/phase7_4_failures.csv
 ml_pipeline/data/processed/phase7_5_failures.csv
+
+# Generated CIELAB cache files
+ml_pipeline/results/lab_cache_*.npy
