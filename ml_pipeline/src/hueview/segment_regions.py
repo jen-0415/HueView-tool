@@ -20,6 +20,11 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
+try:
+    from .regions import TABLE3_COVERAGE
+except ImportError:  # run as a plain script: python segment_regions.py
+    from regions import TABLE3_COVERAGE
+
 
 def find_project_root(start: Path, marker: str = "ml_pipeline") -> Path:
     """Walk upward from `start` until a directory containing `marker` is found."""
@@ -75,6 +80,12 @@ RIGHT_EYEBROW = [46, 52, 53, 55, 63, 65, 66, 70, 105, 107]
 LIPS = [0, 13, 14, 17, 37, 39, 40, 61, 78, 80, 81, 82, 84, 87, 88, 91, 95, 146, 178,
         181, 185, 191, 267, 269, 270, 291, 308, 310, 311, 312, 314, 317, 318, 321, 324,
         375, 402, 405, 409, 415]
+LEFT_EYE = [249, 263, 362, 373, 374, 380, 381, 382, 384, 385, 386, 387, 388, 390, 398, 466]
+RIGHT_EYE = [7, 33, 133, 144, 145, 153, 154, 155, 157, 158, 159, 160, 161, 163, 173, 246]
+FACE_OVAL = [10, 21, 54, 58, 67, 93, 103, 109, 127, 132, 136, 148, 149, 150, 152, 162, 172,
+             176, 234, 251, 284, 288, 297, 323, 332, 338, 356, 361, 365, 377, 378, 379,
+             389, 397, 400, 454]
+NOSE_TIP_IDX = 4
 TRIM_PAD_PX = 3  # dilation of the brow/lip hulls; checked in qa_manuscript_strict.py
 
 
@@ -96,14 +107,51 @@ def build_region_masks(landmarks_px, shape):
                 them in the same columns.
       jawline   "avoiding lips"       -- drops the lips and everything above
                 them in the same columns.
+    Nose bridge and jawline are then grown to their Table 3 rectangles (Option 1).
     """
     masks = {name: build_region_mask(landmarks_px, idxs, shape).astype(bool)
              for name, idxs in REGIONS.items()}
     brows = _feature_mask(landmarks_px, [LEFT_EYEBROW, RIGHT_EYEBROW], shape)
     lips = _feature_mask(landmarks_px, [LIPS], shape)
+    above_lips = np.maximum.accumulate(lips[::-1], axis=0)[::-1]
     masks["forehead"] &= ~np.maximum.accumulate(brows, axis=0)
-    masks["jawline"] &= ~np.maximum.accumulate(lips[::-1], axis=0)[::-1]
+    masks["jawline"] &= ~above_lips
+
+    # Option 1: grow the two smallest regions to Table 3's rectangle of the
+    # face-oval box. Nose stops at the nose tip (no nostrils) and skips the
+    # eyes; jawline starts below the lowest lip point, so on turned faces it
+    # cannot climb up beside the mouth onto the cheek.
+    face = build_region_mask(landmarks_px, FACE_OVAL, shape).astype(bool)
+    eyes = _feature_mask(landmarks_px, [LEFT_EYE, RIGHT_EYE], shape)
+    grow = {
+        "nose_bridge": _table3_rect("nose_bridge", landmarks_px, shape,
+                                    y_max=landmarks_px[NOSE_TIP_IDX, 1]) & ~eyes,
+        "jawline": _table3_rect("jawline", landmarks_px, shape,
+                                y_min=landmarks_px[LIPS, 1].max() + TRIM_PAD_PX) & ~above_lips,
+    }
+    for name, extra in grow.items():
+        others = np.zeros(shape[:2], dtype=bool)
+        for other, m in masks.items():
+            if other != name:
+                others |= m
+        # Old hull kept as-is, so no face loses pixels; only the added area is
+        # clipped, so it never takes another region's pixels.
+        masks[name] = masks[name] | (extra & face & ~others)
     return masks
+
+
+def _table3_rect(name, landmarks_px, shape, y_min=None, y_max=None):
+    """Table 3's coverage rectangle for `name`, scaled to the face-oval box."""
+    y0f, y1f, x0f, x1f = TABLE3_COVERAGE[name]
+    (fx0, fy0), (fx1, fy1) = landmarks_px[FACE_OVAL, :2].min(0), landmarks_px[FACE_OVAL, :2].max(0)
+    y0 = fy0 + y0f * (fy1 - fy0)
+    y0 = int(round(y0 if y_min is None else max(y0, y_min)))
+    y1 = fy0 + y1f * (fy1 - fy0)
+    y1 = int(round(y1 if y_max is None else min(y1, y_max)))
+    x0, x1 = int(round(fx0 + x0f * (fx1 - fx0))), int(round(fx0 + x1f * (fx1 - fx0)))
+    rect = np.zeros(shape[:2], dtype=bool)
+    rect[max(y0, 0):max(y1, 0), max(x0, 0):max(x1, 0)] = True
+    return rect
 
 
 def get_filename_variants(filename):
