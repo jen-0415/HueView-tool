@@ -1,7 +1,7 @@
 ,pred_SCC-1,pred_SCC-2,pred_SCC-3,pred_SCC-4,pred_SCC-5,pred_SCC-6
 true_SCC-1,506,115,20,4,5,20
-true_SCC-2,453,525,110,7,2,5
+true_SCC-2,452,526,110,7,2,5
 true_SCC-3,14,68,90,114,11,6
 true_SCC-4,6,1,42,384,211,97
-true_SCC-5,7,4,57,553,473,339
+true_SCC-5,7,4,55,555,473,339
 true_SCC-6,0,0,1,45,79,114

@@ -148,7 +148,7 @@ def prepare_patch(
 # Training (train.py) and the app (inference/hueview.py) both call
 # region_cnn_input(), so this one switch keeps them identical. A model trained
 # with the flag on must be served with it on, and vice versa.
-CROP_TO_SKIN_REGIONS = frozenset({"nose_bridge", "jawline"})
+CROP_TO_SKIN_REGIONS = frozenset({"jawline"})
 
 
 def region_cnn_input(region: str, image: np.ndarray, skin_mask: np.ndarray) -> np.ndarray:
