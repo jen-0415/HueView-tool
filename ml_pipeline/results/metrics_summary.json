@@ -2,17 +2,17 @@
   {
     "model": "Baseline",
     "n": 4488,
-    "accuracy": 0.5612745098039216,
-    "precision_macro": 0.4452083998873199,
-    "recall_macro": 0.4703783985684405,
-    "f1_macro": 0.4396688955069452
+    "accuracy": 0.5610516934046346,
+    "precision_macro": 0.4450437800330944,
+    "recall_macro": 0.4702271583990516,
+    "f1_macro": 0.43945824179406046
   },
   {
     "model": "HueView (final)",
     "n": 4488,
-    "accuracy": 0.571301247771836,
-    "precision_macro": 0.5315602897723941,
-    "recall_macro": 0.5511027871247246,
-    "f1_macro": 0.5239983101332265
+    "accuracy": 0.571078431372549,
+    "precision_macro": 0.5318112404890817,
+    "recall_macro": 0.5514202298948215,
+    "f1_macro": 0.5242987004838039
   }
 ]
