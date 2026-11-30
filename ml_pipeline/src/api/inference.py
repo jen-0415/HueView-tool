@@ -25,6 +25,7 @@ from ..inference.preprocess import preprocess_image, NoFaceDetected  # noqa: F40
 from ..inference.hueview import compute_ssr, _img_input
 from ..inference.models import models_loaded as _models_loaded
 from ..hueview import ssr_normalization as ssr_mod
+from ..hueview.cnn_features import CROP_TO_SKIN_REGIONS
 from ..hueview.regions import REGION_DISPLAY, REGION_ORDER
 
 log = logging.getLogger(__name__)
@@ -237,7 +238,12 @@ def _segmentation_visuals(crop: np.ndarray, capture: Dict) -> Dict:
     removed = crop.copy()
     removed[any_geom & ~any_skin] = (removed[any_geom & ~any_skin] * 0.25).astype(np.uint8)
 
-    inputs = {n: _zoom_to(_img_input(n, ssr, patches), masks[n]) for n in REGION_ORDER}
+    # Cropped regions are already zoomed to their skin; zooming again by the
+    # face-position mask lands on the empty border (the black jawline card).
+    inputs = {n: cv2.resize(_img_input(n, ssr, patches).astype(np.uint8), (160, 160),
+                            interpolation=cv2.INTER_NEAREST)
+              if n in CROP_TO_SKIN_REGIONS else _zoom_to(_img_input(n, ssr, patches), masks[n])
+              for n in REGION_ORDER}
     inputs["full_face"] = cv2.resize(_img_input("full_face", ssr, patches), (160, 160),
                                      interpolation=cv2.INTER_AREA)
     return {
