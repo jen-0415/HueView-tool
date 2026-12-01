@@ -7,7 +7,7 @@ H02 — Accuracy,Cochran's Q vs. alpha = 0.05; post-hoc McNemar's mid-p vs. alph
 H02 — Macro Precision,Pairwise 99.67% BCa CIs exclude / include zero,5 of 15 pairs,Reject H0
 H02 — Macro Recall,Pairwise 99.67% BCa CIs exclude / include zero,6 of 15 pairs,Reject H0
 H02 — Macro F1-Score,Pairwise 99.67% BCa CIs exclude / include zero,8 of 15 pairs,Reject H0
-H03 — Accuracy,McNemar's mid-p vs. Bonferroni alpha = 0.0125,full test set,Fail to Reject H0
-H03 — Macro Precision,98.75% BCa CI excludes / includes zero,full test set,Reject H0
-H03 — Macro Recall,98.75% BCa CI excludes / includes zero,full test set,Reject H0
-H03 — Macro F1-Score,98.75% BCa CI excludes / includes zero,full test set,Reject H0
+H03 — Accuracy,Cochran's Q per bin vs. alpha = 0.0167; post-hoc McNemar's mid-p vs. alpha = 0.0011,"Low, Medium, High (significant pairs: Low 7, Medium 9, High 2)",Reject H0
+H03 — Macro Precision,Pairwise 99.89% BCa CIs (per bin) exclude / include zero,"Low, Medium, High (significant pairs: Low 6, Medium 7, High 1)",Reject H0
+H03 — Macro Recall,Pairwise 99.89% BCa CIs (per bin) exclude / include zero,"Low, Medium (significant pairs: Low 6, Medium 2, High 0)",Reject H0
+H03 — Macro F1-Score,Pairwise 99.89% BCa CIs (per bin) exclude / include zero,"Low, Medium, High (significant pairs: Low 8, Medium 6, High 2)",Reject H0

@@ -1,5 +1,0 @@
-stratum,a,b,metric,test,statistic,score_a,score_b,observed_diff,bootstrap_mean_diff,ci_low,ci_high,ci_level,p_value,alpha,reject_h0,favours
-Full test set,Baseline,HueView,accuracy,McNemar mid-p,"b = 688, c = 733",0.5610516934046346,0.571078431372549,0.010026737967914423,,,,,0.2327262483573732,0.0125,False,
-Full test set,Baseline,HueView,precision_macro,Paired stratified bootstrap (BCa),mean diff = +0.0868,0.4450437800330944,0.5318112404890817,0.08676746045598727,0.0867763432211046,0.06637516122412224,0.10629327272593062,0.9875,,0.0125,True,HueView
-Full test set,Baseline,HueView,recall_macro,Paired stratified bootstrap (BCa),mean diff = +0.0811,0.4702271583990516,0.5514202298948215,0.08119307149576993,0.08111735660736598,0.05876441575634365,0.10340613320865572,0.9875,,0.0125,True,HueView
-Full test set,Baseline,HueView,f1_macro,Paired stratified bootstrap (BCa),mean diff = +0.0848,0.43945824179406046,0.5242987004838039,0.08484045868974344,0.08475332485048104,0.06474076523512613,0.10491450238850816,0.9875,,0.0125,True,HueView

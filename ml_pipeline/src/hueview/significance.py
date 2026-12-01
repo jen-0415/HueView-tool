@@ -11,12 +11,13 @@ script; nothing here changes.
 
     results/sop4/table29a_h01_paired_outcomes.csv   Baseline vs HueView, per illumination bin
     results/sop4/table29b_h02_paired_outcomes.csv   HueView region pairs
-    results/sop4/table29c_h03_paired_outcomes.csv   Baseline vs HueView, full test set
+    results/sop4/table29c_h03_paired_outcomes.csv   HueView region pairs, per illumination bin
     results/sop4/table30_bootstrap_summary.csv      bootstrap mean / SD / BCa CI per comparison
     results/sop4/table31a_h01.csv                   McNemar mid-p + BCa, Bonferroni 12
     results/sop4/table31b_h02_omnibus.csv           Cochran's Q + count of significant pairs
     results/sop4/table31c_h02_pairwise.csv          15 pairs x 4 metrics, Bonferroni 15
-    results/sop4/table31d_h03.csv                   McNemar mid-p + BCa, Bonferroni 4
+    results/sop4/table31d_h03_omnibus.csv           Cochran's Q per bin + count of significant pairs
+    results/sop4/table31e_h03_pairwise.csv          15 pairs x 4 metrics x 3 bins, Bonferroni 45
     results/sop4/table32a/b/c_*.csv                 performance improvement summary
     results/sop4/table33_decisions.csv              final decision per hypothesis x metric
     results/sop4/sop4_summary.md                    readable tables for Chapter 4
@@ -28,7 +29,7 @@ Run from HueView-tool/:
     python -m ml_pipeline.src.hueview.significance --resamples 10000 --save-draws
 
 Procedures, as the manuscript states them:
-  * Accuracy (H01, H03): McNemar's test with mid-p correction,
+  * Accuracy (H01, H02 and H03 post-hoc): McNemar's test with mid-p correction,
         mid-p = 2 * [binomcdf(n12, n, 0.5) - 0.5 * binompdf(n12, n, 0.5)],
     n12 = min(b, c), n = b + c (Fagerland et al., 2013).
   * Macro Precision / Recall / F1 (H01, H02, H03): paired bootstrap, B =
@@ -38,11 +39,15 @@ Procedures, as the manuscript states them:
   * H02 accuracy: Cochran's Q across the six region configurations
     (chi-square, df = 5, alpha = 0.05), then the fifteen pairwise McNemar
     mid-p tests.
+  * H03 accuracy: Cochran's Q within each illumination bin (alpha = 0.05/3),
+    then the fifteen pairwise McNemar mid-p tests in that bin.
   * Bonferroni within each hypothesis family: H01 alpha = 0.05/12,
-    H02 alpha = 0.05/15 per metric, H03 alpha = 0.05/4. BCa confidence
-    levels 1 - alpha: 99.58 %, 99.67 %, 98.75 %. All tests two-sided.
-  * Direction: Delta = HueView - Baseline (H01, H03) and Region A - Region B
-    (H02). Positive favours HueView / Region A.
+    H02 alpha = 0.05/15 per metric, H03 alpha = 0.05/45 per metric. BCa
+    confidence levels 1 - alpha: 99.58 %, 99.67 %, 99.89 %. All tests two-sided.
+  * Direction: Delta = HueView - Baseline (H01) and the second region of a
+    pair minus the first (H02, H03), as stored in score_b - score_a.
+  * Baseline vs. HueView on the full test set is the exploratory Table 37
+    (table37.py), not a hypothesis here.
   * Macro averages use all six SCC labels with zero_division = 0, exactly
     evaluate.metric_row, so every point estimate equals the SOP1-3 tables.
 
@@ -51,7 +56,7 @@ confirm with the adviser): H01 and H02 are rejected for a metric when at
 least one bin / pair is significant at its Bonferroni-adjusted level; H02
 accuracy is rejected when Cochran's Q is significant.
 
-HueView prediction used for H01/H03: hv_final, the manuscript's final SCC
+HueView prediction used for H01: hv_final, the manuscript's final SCC
 (Fused Classification & Output): majority vote over the six configurations'
 predictions, ties to the class with the highest mean softmax across the six.
 H02 compares the six configurations themselves; its Full Face is hv_full_face,
@@ -86,7 +91,8 @@ METRICS = ["accuracy", "precision_macro", "recall_macro", "f1_macro"]
 BOOT_METRICS = METRICS[1:]
 PRETTY = {"accuracy": "Accuracy", "precision_macro": "Macro Precision",
           "recall_macro": "Macro Recall", "f1_macro": "Macro F1-Score"}
-FAMILY_SIZE = {"H01": 12, "H02": 15, "H03": 4}
+FAMILY_SIZE = {"H01": 12, "H02": 15, "H03": 45}              # H03: 15 pairs x 3 bins
+H03_Q_ALPHA = 0.05 / 3                                       # one Cochran's Q per bin
 CHUNK = 500                                                  # bootstrap resamples per batch
 
 
@@ -338,12 +344,9 @@ def main():
         if len(g) < 200:
             print(f"[warn] '{bin_name}' bin has only {len(g)} test images - wide intervals expected")
 
-    # ---- H03: Baseline vs HueView on the full test set
-    h03, b, pc29c = compare(y_all, base_all, hv_all, "H03", a.resamples, rng,
-                            "Baseline", "HueView", "Full test set", draws)
-    boot += b
-
     # ---- H02: HueView across the six region configurations
+    # (H02 then H03 draw from the shared rng in this order, as docs/thesis_audit/audit.py
+    # does, so the BCa intervals reproduce the manuscript's Appendix 4.)
     correct = np.stack([(rec[f"hv_{r}"].to_numpy() == y_all) for r in REGIONS], axis=1).astype(int)
     q, q_p = cochrans_q(correct)
     h02, t29b = [], []
@@ -364,7 +367,39 @@ def main():
             if not q_sig:
                 r["reject_h0"], r["favours"] = False, ""
 
+    # ---- H03: the six region configurations within each illumination bin
+    h03, t29c, h03_omni = [], [], []
+    for bin_name in BINS:
+        m = rec["illumination_label"].to_numpy() == bin_name
+        if not m.any():
+            continue
+        q3, q3_p = cochrans_q(correct[m])
+        bin_rows = []
+        for ra, rb in combinations(REGIONS, 2):
+            rows, b, pc = compare(y_all[m], rec[f"hv_{ra}"].to_numpy()[m],
+                                  rec[f"hv_{rb}"].to_numpy()[m], "H03", a.resamples, rng,
+                                  REGION_NAME[ra], REGION_NAME[rb], bin_name, draws)
+            bin_rows += rows
+            boot += b
+            t29c.append({"illumination": bin_name, "pair": f"{REGION_NAME[ra]} vs. {REGION_NAME[rb]}",
+                         "both_correct": pc["both_correct"], "a_correct_b_incorrect": pc["a_only"],
+                         "a_incorrect_b_correct": pc["b_only"],
+                         "both_incorrect": pc["both_incorrect"], "total": pc["total"]})
+        q3_sig = q3_p < H03_Q_ALPHA
+        for r in bin_rows:                             # post-hoc only after a significant Q
+            if r["metric"] == "accuracy":
+                r["posthoc_run"] = q3_sig
+                if not q3_sig:
+                    r["reject_h0"], r["favours"] = False, ""
+        h03 += bin_rows
+        h03_omni.append({"illumination": bin_name, "n": int(m.sum()), "test": "Cochran's Q",
+                         "statistic": f"Q = {q3:.3f}", "Q": q3, "df": len(REGIONS) - 1,
+                         "p_value": q3_p, "alpha": H03_Q_ALPHA, "reject_h0": q3_sig,
+                         **{f"sig_pairs_{mt}": int(sum(r["reject_h0"] for r in bin_rows
+                                                       if r["metric"] == mt)) for mt in METRICS}})
+
     h01_df, h02_df, h03_df = pd.DataFrame(h01), pd.DataFrame(h02), pd.DataFrame(h03)
+    h03_omni_df = pd.DataFrame(h03_omni)
 
     # ---- Table 29
     t29a_df = pd.DataFrame(t29a)
@@ -373,8 +408,7 @@ def main():
                      "Total Test Images in Bin"]
     t29a_df.to_csv(OUT_DIR / "table29a_h01_paired_outcomes.csv", index_label="outcome")
     pd.DataFrame(t29b).to_csv(OUT_DIR / "table29b_h02_paired_outcomes.csv", index=False)
-    pd.DataFrame({"outcome": t29a_df.index, "count": list(pc29c.values())}) \
-      .to_csv(OUT_DIR / "table29c_h03_paired_outcomes.csv", index=False)
+    pd.DataFrame(t29c).to_csv(OUT_DIR / "table29c_h03_paired_outcomes.csv", index=False)
 
     # ---- Table 30
     pd.DataFrame(boot).to_csv(OUT_DIR / "table30_bootstrap_summary.csv", index=False)
@@ -388,7 +422,9 @@ def main():
             "p_value", "alpha", "reject_h0", "favours"]
     h01_df[keep].to_csv(OUT_DIR / "table31a_h01.csv", index=False)
     h02_df[keep + ["posthoc_run"]].to_csv(OUT_DIR / "table31c_h02_pairwise.csv", index=False)
-    h03_df[keep].to_csv(OUT_DIR / "table31d_h03.csv", index=False)
+    h03_omni_df.to_csv(OUT_DIR / "table31d_h03_omnibus.csv", index=False)
+    h03_df[keep + ["posthoc_run"]].to_csv(OUT_DIR / "table31e_h03_pairwise.csv", index=False)
+    (OUT_DIR / "table31d_h03.csv").unlink(missing_ok=True)   # old full-test-set H03 (now Table 37)
     omni = [{"metric": "Accuracy (omnibus)", "test": "Cochran's Q", "statistic": f"Q = {q:.3f}",
              "p_value": q_p, "alpha": 0.05, "reject_h0": q_sig}]
     for m in BOOT_METRICS:
@@ -439,12 +475,19 @@ def main():
         t33.append({"hypothesis": f"H02 — {PRETTY[m]}", "basis": basis,
                     "bins_rejected": f"{int(h02_df[h02_df['metric'] == m]['reject_h0'].sum())} of 15 pairs",
                     "conclusion": "Reject H0" if rej else "Fail to Reject H0"})
-    for _, r in h03_df.iterrows():
-        basis = ("McNemar's mid-p vs. Bonferroni alpha = 0.0125" if r["metric"] == "accuracy"
-                 else "98.75% BCa CI excludes / includes zero")
-        t33.append({"hypothesis": f"H03 — {PRETTY[r['metric']]}", "basis": basis,
-                    "bins_rejected": "full test set",
-                    "conclusion": "Reject H0" if r["reject_h0"] else "Fail to Reject H0"})
+    for m in METRICS:
+        if m == "accuracy":
+            basis = "Cochran's Q per bin vs. alpha = 0.0167; post-hoc McNemar's mid-p vs. alpha = 0.0011"
+            rej = h03_omni_df.set_index("illumination")["reject_h0"]
+        else:
+            basis = "Pairwise 99.89% BCa CIs (per bin) exclude / include zero"
+            rej = h03_omni_df.set_index("illumination")[f"sig_pairs_{m}"] > 0
+        pairs = ", ".join(f"{b} {int(n)}" for b, n in
+                          h03_omni_df.set_index("illumination")[f"sig_pairs_{m}"].items())
+        t33.append({"hypothesis": f"H03 — {PRETTY[m]}", "basis": basis,
+                    "bins_rejected": (", ".join(rej.index[rej]) or "none")
+                                     + f" (significant pairs: {pairs})",
+                    "conclusion": "Reject H0" if rej.any() else "Fail to Reject H0"})
     t33_df = pd.DataFrame(t33)
     t33_df.to_csv(OUT_DIR / "table33_decisions.csv", index=False)
 
@@ -455,8 +498,7 @@ def main():
           f"- B = {a.resamples} stratified bootstrap resamples, seed {a.seed}",
           f"- {hv_note}", "", "Models evaluated:", ""]
     md += [f"- `{l}`" for l in provenance_lines()] + [""]
-    for title, df in (("Table 31.A — H01: Baseline vs. HueView, by illumination", h01_df),
-                      ("Table 31.D — H03: Baseline vs. HueView, full test set", h03_df)):
+    for title, df in (("Table 31.A — H01: Baseline vs. HueView, by illumination", h01_df),):
         view = df.assign(Metric=df["metric"].map(PRETTY), Stratum=df["stratum"],
                          Baseline=df["score_a"], HueView=df["score_b"], Delta=df["observed_diff"],
                          Test=df["test"], Statistic=df["statistic"],
@@ -472,8 +514,18 @@ def main():
                          Delta=h02_df["observed_diff"],
                          **{"p-value / BCa CI": h02_df.apply(stat_cell, axis=1)},
                          Decision=h02_df.apply(decision_text, axis=1), Favours=h02_df["favours"])
-    md += ["## Table 31.C — H02 pairwise (Delta = Region A − Region B)", ""] + md_table(
+    md += ["## Table 31.C — H02 pairwise (Delta = Region B − Region A)", ""] + md_table(
         view, ["Pair", "Metric", "Delta", "statistic", "p-value / BCa CI", "Decision", "Favours"])
+    md += ["## Table 31.D — H03 omnibus (Cochran's Q per illumination bin)", ""] + md_table(
+        h03_omni_df.assign(Decision=h03_omni_df.apply(decision_text, axis=1)),
+        ["illumination", "n", "statistic", "p_value", "Decision"])
+    view = h03_df.assign(Pair=h03_df["a"] + " vs. " + h03_df["b"], Metric=h03_df["metric"].map(PRETTY),
+                         Delta=h03_df["observed_diff"],
+                         **{"p-value / BCa CI": h03_df.apply(stat_cell, axis=1)},
+                         Decision=h03_df.apply(decision_text, axis=1), Favours=h03_df["favours"])
+    md += ["## Table 31.E — H03 pairwise, per illumination bin", ""] + md_table(
+        view, ["stratum", "Pair", "Metric", "Delta", "statistic", "p-value / BCa CI",
+               "Decision", "Favours"])
     md += ["## Table 33 — Final decisions", ""] + md_table(
         t33_df, ["hypothesis", "basis", "bins_rejected", "conclusion"])
     md.append("Decision rule for H01/H02 (any bin / pair significant -> reject) is this "

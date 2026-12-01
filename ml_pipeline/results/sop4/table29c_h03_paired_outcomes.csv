@@ -1,6 +1,46 @@
-outcome,count
-Both Baseline and HueView Correct,1830
-"Baseline Correct, HueView Incorrect",688
-"Baseline Incorrect, HueView Correct",733
-Both Baseline and HueView Incorrect,1237
-Total Test Images in Bin,4488
+illumination,pair,both_correct,a_correct_b_incorrect,a_incorrect_b_correct,both_incorrect,total
+Low,Forehead vs. Left Cheek,868,314,367,563,2112
+Low,Forehead vs. Right Cheek,781,401,330,600,2112
+Low,Forehead vs. Jawline,821,361,373,557,2112
+Low,Forehead vs. Nose Bridge,832,350,323,607,2112
+Low,Forehead vs. Full Face,897,285,471,459,2112
+Low,Left Cheek vs. Right Cheek,901,334,210,667,2112
+Low,Left Cheek vs. Jawline,888,347,306,571,2112
+Low,Left Cheek vs. Nose Bridge,868,367,287,590,2112
+Low,Left Cheek vs. Full Face,989,246,379,498,2112
+Low,Right Cheek vs. Jawline,839,272,355,646,2112
+Low,Right Cheek vs. Nose Bridge,818,293,337,664,2112
+Low,Right Cheek vs. Full Face,884,227,484,517,2112
+Low,Jawline vs. Nose Bridge,837,357,318,600,2112
+Low,Jawline vs. Full Face,954,240,414,504,2112
+Low,Nose Bridge vs. Full Face,873,282,495,462,2112
+Medium,Forehead vs. Left Cheek,513,372,418,939,2242
+Medium,Forehead vs. Right Cheek,559,326,440,917,2242
+Medium,Forehead vs. Jawline,559,326,426,931,2242
+Medium,Forehead vs. Nose Bridge,510,375,354,1003,2242
+Medium,Forehead vs. Full Face,698,187,662,695,2242
+Medium,Left Cheek vs. Right Cheek,604,327,395,916,2242
+Medium,Left Cheek vs. Jawline,579,352,406,905,2242
+Medium,Left Cheek vs. Nose Bridge,526,405,338,973,2242
+Medium,Left Cheek vs. Full Face,707,224,653,658,2242
+Medium,Right Cheek vs. Jawline,579,420,406,837,2242
+Medium,Right Cheek vs. Nose Bridge,556,443,308,935,2242
+Medium,Right Cheek vs. Full Face,730,269,630,613,2242
+Medium,Jawline vs. Nose Bridge,542,443,322,935,2242
+Medium,Jawline vs. Full Face,725,260,635,622,2242
+Medium,Nose Bridge vs. Full Face,619,245,741,637,2242
+High,Forehead vs. Left Cheek,16,9,12,97,134
+High,Forehead vs. Right Cheek,13,12,22,87,134
+High,Forehead vs. Jawline,10,15,22,87,134
+High,Forehead vs. Nose Bridge,18,7,13,96,134
+High,Forehead vs. Full Face,16,9,34,75,134
+High,Left Cheek vs. Right Cheek,17,11,18,88,134
+High,Left Cheek vs. Jawline,13,15,19,87,134
+High,Left Cheek vs. Nose Bridge,19,9,12,94,134
+High,Left Cheek vs. Full Face,16,12,34,72,134
+High,Right Cheek vs. Jawline,11,24,21,78,134
+High,Right Cheek vs. Nose Bridge,19,16,12,87,134
+High,Right Cheek vs. Full Face,25,10,25,74,134
+High,Jawline vs. Nose Bridge,12,20,19,83,134
+High,Jawline vs. Full Face,14,18,36,66,134
+High,Nose Bridge vs. Full Face,18,13,32,71,134

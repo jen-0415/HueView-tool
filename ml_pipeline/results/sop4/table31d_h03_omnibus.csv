@@ -1,0 +1,4 @@
+illumination,n,test,statistic,Q,df,p_value,alpha,reject_h0,sig_pairs_accuracy,sig_pairs_precision_macro,sig_pairs_recall_macro,sig_pairs_f1_macro
+Low,2112,Cochran's Q,Q = 116.793,116.7925925925926,5,1.4991997862985e-23,0.016666666666666666,True,7,6,6,8
+Medium,2242,Cochran's Q,Q = 411.824,411.82358771060456,5,8.388602913143065e-87,0.016666666666666666,True,9,7,2,6
+High,134,Cochran's Q,Q = 21.780,21.779661016949152,5,0.0005765754236470348,0.016666666666666666,True,2,1,0,2

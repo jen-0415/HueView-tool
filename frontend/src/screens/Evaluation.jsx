@@ -640,14 +640,18 @@ function SignificancePage({ page, block }) {
         />
         <HypothesisCard
           code="H₀3"
-          statement="No difference in overall performance between the Baseline and ChroLumi."
+          statement="No difference in ChroLumi's performance among the six facial region configurations within each lighting condition."
         />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <SubHead note="Full test set. Difference = ChroLumi − Baseline.">Baseline vs ChroLumi</SubHead>
-        <TestTable rows={block.h03} aLabel="Baseline" bLabel="ChroLumi" />
-      </div>
+      {block.overall.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <SubHead note="Full test set, exploratory (Table 37). Difference = ChroLumi − Baseline.">
+            Baseline vs ChroLumi
+          </SubHead>
+          <TestTable rows={block.overall} aLabel="Baseline" bLabel="ChroLumi" />
+        </div>
+      )}
 
       <More title="By lighting condition">
         <TestTable
@@ -665,6 +669,21 @@ function SignificancePage({ page, block }) {
           groupLabel="Pair"
         />
       </More>
+      {block.h03_omnibus.map((q) => (
+        <More key={q.illumination} title={`Region pairs, ${q.illumination} lighting (n = ${q.n})`}>
+          <p className="text-[12px] text-ink-soft mb-2">
+            Cochran&apos;s Q = {q.Q.toFixed(2)}, df = {q.df}, p = {q.p_value.toPrecision(2)}
+          </p>
+          <TestTable
+            rows={block.h03_pairwise
+              .filter((r) => r.stratum === q.illumination)
+              .map((r) => ({ ...r, group: `${r.a} vs ${r.b}` }))}
+            aLabel="Region A"
+            bLabel="Region B"
+            groupLabel="Pair"
+          />
+        </More>
+      ))}
 
       <p className="text-[12px] text-ink-soft">
         Accuracy: McNemar&apos;s test (mid-p). Precision, recall and F1: paired bootstrap with BCa
