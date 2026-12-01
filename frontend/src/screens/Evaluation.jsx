@@ -11,9 +11,9 @@ import { useEvaluation } from "../useEvaluation";
 
 const METRICS = [
   { key: "Accuracy", short: "accuracy", label: "Accuracy" },
-  { key: "Macro Precision", short: "precision_macro", label: "Precision" },
-  { key: "Macro Recall", short: "recall_macro", label: "Recall" },
-  { key: "Macro F1-Score", short: "f1_macro", label: "F1-Score" },
+  { key: "Macro Precision", short: "precision_macro", label: "Macro Precision" },
+  { key: "Macro Recall", short: "recall_macro", label: "Macro Recall" },
+  { key: "Macro F1-Score", short: "f1_macro", label: "Macro F1-Score" },
 ];
 
 const pct = (v, d = 1) => (v == null ? "—" : `${(v * 100).toFixed(d)}%`);
@@ -611,13 +611,45 @@ function TestTable({ rows, aLabel, bLabel, groupLabel }) {
   );
 }
 
-// Reject / fail-to-reject results are hidden for now; block.decisions still
-// carries them if they are shown again.
-function HypothesisCard({ code, statement }) {
+// One line per metric from Table 33 (block.decisions). For H01 the detail names
+// the model each significant bin favours (the script still calls ChroLumi "HueView").
+function decisionLines(block, family) {
+  const favours = (metric) =>
+    block.h01
+      .filter((r) => r.metric === metric && r.reject_h0)
+      .map((r) => `${r.stratum} (${r.favours === "Baseline" ? "Baseline" : "ChroLumi"} better)`)
+      .join(", ");
+  return block.decisions
+    .filter((d) => d.hypothesis.startsWith(family))
+    .map((d) => {
+      const key = d.hypothesis.split("—").pop().trim();       // e.g. "Macro Precision"
+      const m = METRICS.find((x) => x.key === key);
+      const label = m?.label ?? key;
+      const metric = m?.short;
+      const reject = d.conclusion.startsWith("Reject");
+      const detail = family === "H01" && metric ? favours(metric) || "none" : d.bins_rejected;
+      return { label, reject, detail };
+    });
+}
+
+function HypothesisCard({ code, statement, decisions }) {
   return (
     <div className="border border-line-soft rounded-xl p-4">
       <div className="font-mono text-[12px] font-semibold text-accent">{code}</div>
       <p className="text-[13px] mt-1">{statement}</p>
+      {decisions.length > 0 && (
+        <ul className="mt-3 pt-3 border-t border-line-soft flex flex-col gap-1.5">
+          {decisions.map((d) => (
+            <li key={d.label} className="text-[12px]">
+              <span className="font-semibold">{d.label}:</span>{" "}
+              <span className={d.reject ? "text-accent font-semibold" : "text-ink-soft"}>
+                {d.reject ? "Reject H₀ (significant)" : "Fail to reject H₀ (not significant)"}
+              </span>
+              {d.reject && <span className="text-ink-soft">, {d.detail}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -633,14 +665,17 @@ function SignificancePage({ page, block }) {
         <HypothesisCard
           code="H₀1"
           statement="No difference between the Baseline and ChroLumi within each lighting condition."
+          decisions={decisionLines(block, "H01")}
         />
         <HypothesisCard
           code="H₀2"
           statement="No difference in ChroLumi's performance among the six facial region configurations."
+          decisions={decisionLines(block, "H02")}
         />
         <HypothesisCard
           code="H₀3"
           statement="No difference in ChroLumi's performance among the six facial region configurations within each lighting condition."
+          decisions={decisionLines(block, "H03")}
         />
       </div>
 
@@ -686,7 +721,7 @@ function SignificancePage({ page, block }) {
       ))}
 
       <p className="text-[12px] text-ink-soft">
-        Accuracy: McNemar&apos;s test (mid-p). Precision, recall and F1: paired bootstrap with BCa
+        Accuracy: McNemar&apos;s test (mid-p). Macro precision, macro recall and macro F1: paired bootstrap with BCa
         intervals. Bonferroni-adjusted α per hypothesis.
       </p>
     </Page>
